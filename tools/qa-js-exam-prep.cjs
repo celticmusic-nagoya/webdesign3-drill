@@ -17,6 +17,18 @@ const browser=await chromium.launch({headless:true});
 try{
  const context=await browser.newContext({viewport:{width:390,height:844},offline:true});
  const page=await context.newPage(),errors=[];
+ const assertFeedback=async(result)=>{
+  const feedback=page.locator('#jsp-feedback');assert.equal(await feedback.getAttribute('data-result'),result);
+  const geometry=await feedback.evaluate(f=>{
+   const pane=f.closest('.jsp-content'),head=f.querySelector('h4'),answer=f.querySelector('.jsp-answer'),explanation=f.querySelector('p:not(.jsp-answer)'),footer=f.closest('dialog').querySelector('.jsp-footer');
+   const r=pane.getBoundingClientRect(),h=head.getBoundingClientRect(),a=answer.getBoundingClientRect(),e=explanation.getBoundingClientRect(),b=footer.getBoundingClientRect();
+   return {paneTop:r.top,paneBottom:r.bottom,headingTop:h.top,answerBottom:a.bottom,explanationTop:e.top,explanationBottom:e.bottom,footerTop:b.top,focus:document.activeElement===f,opacity:[...pane.querySelectorAll('.jsp-choice:disabled')].map(x=>getComputedStyle(x).opacity),feedbackHeight:f.getBoundingClientRect().height,paneHeight:r.height};
+  });
+  assert.ok(geometry.headingTop>=geometry.paneTop-2&&geometry.answerBottom<=geometry.paneBottom+2&&geometry.explanationTop<geometry.paneBottom,'Feedback must be visible immediately: '+JSON.stringify(geometry));
+  if(geometry.feedbackHeight<=geometry.paneHeight-16)assert.ok(geometry.explanationBottom<=geometry.paneBottom+2,'Short explanation must be fully visible');
+  assert.ok(geometry.footerTop>=geometry.paneBottom-2&&geometry.focus);
+  assert.ok(geometry.opacity.every(x=>x==='1'),'Answered options must remain readable');
+ };
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(pathToFileURL(path.resolve('dist/webdesign3-offline/index.html')).href);
  await page.locator('#js-prep-reader-link').click();
@@ -28,17 +40,17 @@ try{
  await page.locator('#jsp-quiz-tab').click();await page.locator('#jsp-start-all').click();
  const question=await page.locator('#jsp-question').innerText();
  const firstOrder=await page.locator('#jsp-choices button').evaluateAll(bs=>bs.map(b=>b.dataset.choice));
- await page.locator('#jsp-choices button[data-choice="1"]').click();assert.equal(await page.locator('#jsp-feedback').getAttribute('data-result'),'wrong');
+ await page.locator('#jsp-choices button[data-choice="1"]').click();await assertFeedback('wrong');
  await page.locator('#jsp-reference').click();assert.equal(await page.locator('#jsp-page-select').inputValue(),'1');
- await page.locator('#jsp-back-question').click();assert.equal(await page.locator('#jsp-question').innerText(),question);assert.equal(await page.locator('#jsp-feedback').getAttribute('data-result'),'wrong');
+ await page.locator('#jsp-back-question').click();assert.equal(await page.locator('#jsp-question').innerText(),question);await assertFeedback('wrong');
  await page.locator('#jsp-close').click();await page.reload();
  await page.locator('#js-prep-quiz-link').click();assert.equal(await page.locator('#jsp-question').innerText(),question);
- assert.deepEqual(await page.locator('#jsp-choices button').evaluateAll(bs=>bs.map(b=>b.dataset.choice)),firstOrder);
- await page.locator('#jsp-quiz-next').click();assert.match(await page.locator('#jsp-question').innerText(),/ECMAScript/);
- await page.locator('#jsp-choices button[data-choice="1"]').click();assert.equal(await page.locator('#jsp-feedback').getAttribute('data-result'),'correct');
+ assert.deepEqual(await page.locator('#jsp-choices button').evaluateAll(bs=>bs.map(b=>b.dataset.choice)),firstOrder);await assertFeedback('wrong');
+ await page.locator('#jsp-quiz-next').click();assert.match(await page.locator('#jsp-question').innerText(),/ECMAScript/);assert.equal(await page.locator('.jsp-content').evaluate(e=>e.scrollTop),0);await page.setViewportSize({width:320,height:600});
+ await page.locator('#jsp-choices button[data-choice="1"]').click();await assertFeedback('correct');await page.setViewportSize({width:390,height:844});
  // Complete the course, verify exactly 39 correct and one wrong, retry only that item.
  for(let i=2;i<bank.length;i++){
-  await page.locator('#jsp-quiz-next').click();await page.locator('#jsp-choices button[data-choice="'+bank[i].correct+'"]').click();
+  await page.locator('#jsp-quiz-next').click();await page.locator('#jsp-choices button[data-choice="'+bank[i].correct+'"]').click();if(i===2||i===bank.length-1)await assertFeedback('correct');
  }
  await page.locator('#jsp-quiz-next').click();
  assert.match(await page.locator('#js-prep-dialog').innerText(),/39 \/ 40問 正解/);
