@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{
   const context=await browser.newContext({viewport:{width:390,height:844},offline,serviceWorkers:'block'}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   const url=offline?pathToFileURL(path.resolve('dist/webdesign3-offline/index.html')).href:'http://127.0.0.1:'+server.address().port+'/index.html';
-  if(!offline)await context.route('https://**/*',r=>r.abort());
+  if(!offline){await context.route('https://**/*',r=>r.request().url()==='https://cdn.tailwindcss.com/'||r.request().url()==='https://cdn.tailwindcss.com'?r.fulfill({contentType:'application/javascript',body:'window.tailwind={};'}):r.abort());}
   await page.goto(url);await page.waitForFunction(()=>typeof QUESTIONS!=='undefined'&&QUESTIONS.length===325);
   // On a local HTTP server the external Tailwind CDN may be unavailable; use programmatic
   // clicks to test data/UI state independently of that external resource.
