@@ -39,6 +39,8 @@ node tools/build-local.cjs
 node tools/qa-review-source.cjs
 node tools/qa-textbook-browser.cjs
 node tools/qa-offline-browser.cjs
+node tools/qa-js-exam-prep.cjs
+node tools/qa-r08-3-review.cjs
 node tools/build-teacher-package.cjs
 node tools/qa-teacher-package.cjs
 ```
