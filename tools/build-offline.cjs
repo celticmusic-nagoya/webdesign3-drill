@@ -16,7 +16,7 @@ if(html.includes('cdn.tailwindcss.com')||html.includes('fonts.googleapis.com'))t
 // file:// and Android content:// URLs cannot reliably resolve sibling HTML files.
 // Embed the reader in the entrypoint and show it in a sandboxed same-origin iframe.
 const swipeCode=fs.readFileSync('reader-swipe.js','utf8');
-for(const file of ['reader-swipe.js','materials/js-exam-prep.js','js-exam-prep.js']){
+for(const file of ['reader-swipe.js','materials/js-exam-prep.js','js-exam-prep.js','materials/r08-3-review.js']){
  const tag='<script src="./'+file+'"></script>';
  if(!html.includes(tag))throw Error('Missing JS prep script '+file);
  html=html.replace(tag,()=>'<script>'+fs.readFileSync(file,'utf8').replace(/<\/script/gi,'<\\/script')+'</script>');
@@ -339,7 +339,7 @@ for(const name of ['textbook-original','homework-drill']){
 fs.copyFileSync('additional-materials.html',path.join(out,'additional-materials.html'));
 fs.copyFileSync('reader-swipe.js',path.join(out,'reader-swipe.js'));
 fs.copyFileSync('exam-guide.html',path.join(out,'exam-guide.html'));
-for(const name of ['js-exam-prep.js','materials/js-exam-prep.js'])fs.copyFileSync(name,path.join(out,name));
+for(const name of ['js-exam-prep.js','materials/js-exam-prep.js','materials/r08-3-review.js'])fs.copyFileSync(name,path.join(out,name));
 fs.copyFileSync('materials/攻略マニュアル.pdf',path.join(out,'materials/攻略マニュアル.pdf'));
 fs.cpSync('materials/exam-guide-pages',path.join(out,'materials/exam-guide-pages'),{recursive:true});
 if(fs.existsSync('materials/textbook-pages/manifest.json'))fs.cpSync('materials/textbook-pages',path.join(out,'materials/textbook-pages'),{recursive:true});
